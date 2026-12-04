@@ -240,7 +240,7 @@ if('serviceWorker' in navigator){addEventListener('load',function(){navigator.se
         b.addEventListener('click',function(){
           var row=b.closest('.wallet-row');
           var numEl=row?row.querySelector('.wallet-num'):null;
-          var num=numEl?numEl.textContent.trim():'';
+          var num=numEl?numEl.textContent.replace(/[^0-9]/g,''):'';
           if(!num) return;
           var done=function(){
             var old=b.textContent;
