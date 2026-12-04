@@ -216,4 +216,44 @@ addEventListener('appinstalled',function(){var b=document.getElementById('instal
 document.addEventListener('DOMContentLoaded',function(){var b=document.getElementById('installBtn');if(b){b.addEventListener('click',function(){var e=window.__installEvt;if(!e){return;}e.prompt();if(e.userChoice){e.userChoice.then(function(){window.__installEvt=null;});}});}});
 if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){});});}
 </script>
+<script>
+(function(){
+  function copyText(t){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(t);
+    }
+    return Promise.reject(new Error('no clipboard'));
+  }
+  function fallback(t){
+    var ta=document.createElement('textarea');
+    ta.value=t; ta.style.position='fixed'; ta.style.top='-1000px';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta);
+  }
+  function wire(){
+    var btns=document.querySelectorAll('.wallet-copy');
+    for(var i=0;i<btns.length;i++){
+      (function(b){
+        if(b.getAttribute('data-wired')) return;
+        b.setAttribute('data-wired','1');
+        b.addEventListener('click',function(){
+          var row=b.closest('.wallet-row');
+          var numEl=row?row.querySelector('.wallet-num'):null;
+          var num=numEl?numEl.textContent.trim():'';
+          if(!num) return;
+          var done=function(){
+            var old=b.textContent;
+            b.textContent='تم النسخ ✓';
+            if(row){ row.classList.add('copied'); }
+            setTimeout(function(){ b.textContent=old; if(row){ row.classList.remove('copied'); } },1800);
+          };
+          copyText(num).then(done).catch(function(){ fallback(num); done(); });
+        });
+      })(btns[i]);
+    }
+  }
+  if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',wire); } else { wire(); }
+})();
+</script>
 </body></html>
