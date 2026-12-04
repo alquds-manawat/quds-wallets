@@ -1,0 +1,33 @@
+{
+  "name": "محل القدس — أرقام المحافظ",
+  "short_name": "محافظ القدس",
+  "description": "أرقام محافظ محل القدس للتحويل: فودافون كاش، اتصالات كاش، أكسس، أورنج كاش.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e2a1e",
+  "theme_color": "#0e2a1e",
+  "icons": [
+    {
+      "src": "35-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "36-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "37-icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
