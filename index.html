@@ -271,22 +271,41 @@ if('serviceWorker' in navigator){addEventListener('load',function(){navigator.se
     b.textContent='تم النسخ ✓';
     setTimeout(function(){ b.textContent=old; b.removeAttribute('data-flash'); },1800);
   }
-  function handle(ev){
-    var el=ev.target;
-    if(!el||!el.closest) return;
-    var link=el.closest('a.wallet-link[href^="tel:"]');
-    var span=link?null:el.closest('.wallet-id[data-copy]');
-    var host=link||span;
-    if(!host) return;
+  function hostOf(el){
+    if(!el||!el.closest) return null;
+    return el.closest('a.wallet-link[href^="tel:"]')||el.closest('.wallet-id[data-copy]');
+  }
+  var st=null, lastCopy=0;
+  function doCopy(host){
     var n=host.querySelector('.wallet-num');
-    var num=(n?n.textContent:host.getAttribute('data-copy'))||'';
-    num=num.replace(/[^0-9]/g,'');
+    var num=((n?n.textContent:host.getAttribute('data-copy'))||'').replace(/[^0-9]/g,'');
     if(!num) return;
     copyText(num);
     flash(host.closest('.wallet-row'));
+    lastCopy=Date.now();
   }
-  document.addEventListener('pointerdown',handle,true);
-  document.addEventListener('click',handle,true);
+  document.addEventListener('pointerdown',function(ev){
+    var host=hostOf(ev.target);
+    st = host ? {x:ev.clientX,y:ev.clientY,t:Date.now(),host:host,moved:false} : null;
+  },true);
+  document.addEventListener('pointermove',function(ev){
+    if(!st) return;
+    if(Math.abs(ev.clientX-st.x)>8||Math.abs(ev.clientY-st.y)>8) st.moved=true;
+  },true);
+  document.addEventListener('pointercancel',function(){ st=null; },true);
+  document.addEventListener('pointerup',function(){
+    if(!st) return;
+    var s=st; st=null;
+    if(s.moved) return;
+    if(Date.now()-s.t>700) return;
+    doCopy(s.host);
+  },true);
+  document.addEventListener('click',function(ev){
+    var host=hostOf(ev.target);
+    if(!host) return;
+    if(Date.now()-lastCopy<1200) return;
+    if(!window.PointerEvent) doCopy(host);
+  },true);
 })();
 </script>
 </body></html>
