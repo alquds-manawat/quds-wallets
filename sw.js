@@ -1,6 +1,6 @@
 /* محل القدس — أرقام المحافظ: service worker
    network-first so a menu change shows up immediately; cache is the offline fallback. */
-var CACHE = 'quds-wallets-v1';
+var CACHE = 'quds-wallets-v2';
 var CORE = ['./', './index.html', './manifest.json', './35-icon-192.png', './36-icon-512.png'];
 
 self.addEventListener('install', function (e) {
