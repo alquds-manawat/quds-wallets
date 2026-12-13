@@ -510,5 +510,47 @@ document.getElementById("resetBtn").addEventListener("click", function(){
 
 render();
 </script>
+<style>
+.full-badge{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:999px;background:#b3261e;color:#fff;font-size:13px;font-weight:700}
+</style>
+<script>
+/* لما يفضل على ليمت المحفظة 10,000 أو أقل، نكتب جنبها: متحولش على الرقم ده.
+   الليمت بييجي لايف من تطبيق المحل القديم (walletLimit = اللي فاضل من الليمت الشهري). */
+(function(){
+  var fullNums = {};
+  function markFull(){
+    document.querySelectorAll(".row[data-num]").forEach(function(row){
+      var num = row.getAttribute("data-num");
+      var badge = row.querySelector(".full-badge");
+      if(fullNums[num]){
+        if(!badge){
+          badge = document.createElement("span");
+          badge.className = "full-badge";
+          badge.textContent = "متحولش على الرقم ده";
+          var top = row.querySelector(".row-top") || row;
+          top.appendChild(badge);
+        }
+      } else if(badge){ badge.remove(); }
+    });
+  }
+  var groupsEl = document.getElementById("groups");
+  if(groupsEl && window.MutationObserver){
+    new MutationObserver(function(){ markFull(); }).observe(groupsEl,{childList:true,subtree:true});
+  }
+  fetch("https://firestore.googleapis.com/v1/projects/phone-store-f967b/databases/(default)/documents/wallet?key=AIzaSyAXRIhzqLuiEC_nHdl5P91o2a09g1Q-K5Y&pageSize=100")
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(d){
+      if(!d || !d.documents) return;
+      d.documents.forEach(function(doc){
+        var f = doc.fields || {};
+        var phone = f.phoneNumber && f.phoneNumber.stringValue;
+        var lim = f.walletLimit && (f.walletLimit.integerValue || f.walletLimit.doubleValue);
+        if(phone && lim !== undefined && Number(lim) <= 10000) fullNums[phone] = true;
+      });
+      markFull();
+    })
+    .catch(function(){});
+})();
+</script>
 </body>
 </html>
