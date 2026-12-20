@@ -134,6 +134,31 @@
     .toast{transition:none}
     .btn:active,.chip:active,.social a:active{transform:none}
   }
+
+  /* ===== نسخة تجريبية: تظبيطات التصميم ===== */
+  .free-banner{margin-top:14px;padding:11px 14px;border-radius:14px;text-align:center}
+  .free-banner .big{font-size:16.5px;font-weight:900;color:var(--gold2);line-height:1.6}
+  .free-banner .small{margin-top:2px;font-size:11.5px;color:#e7c9cf;line-height:1.7}
+  .group{background:transparent;border:0;padding:0;margin-top:20px}
+  .group-head{display:flex;align-items:center;justify-content:flex-start;gap:9px;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid rgba(45,95,69,.75)}
+  .group-title{display:flex;align-items:center;gap:9px;min-width:0}
+  .group-title img{width:30px;height:30px;border-radius:9px}
+  .group-name{font-size:17px}
+  .group-count{margin-inline-start:0}
+  .group-empty{font-size:12px;color:var(--muted);line-height:1.8;margin:2px 2px 0}
+  .row{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:11px 12px}
+  .row-top{display:block}
+  .row-id{display:block}
+  .owner{font-size:13.5px}
+  .num{direction:ltr;font-size:19px;font-weight:800;letter-spacing:.5px;line-height:1.35;text-align:end;white-space:nowrap;unicode-bidi:isolate}
+  .row-tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-top:5px}
+  .avail{font-size:11px;color:var(--muted);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:2px 9px;line-height:1.7;white-space:nowrap}
+  .row-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .btn{min-height:46px;border-radius:12px;font-size:14.5px;font-weight:900}
+  .btn-copy{flex:1 1 100%;background:rgba(255,255,255,.05);border:1.5px solid var(--gc);color:#eef4f0;gap:6px}
+  .btn-copy.slim{flex:0 0 94px}
+  .btn-copy.done{background:#1faa53;border-color:#1faa53;color:#fff}
+  .action-hint{display:none}
 </style>
 </head>
 <body>
@@ -147,7 +172,7 @@
   </header>
 
   <div class="free-banner">
-    <div class="big">تحويل المحافظ الإلكترونية كلها ببلاش</div>
+    <div class="big">تحويل المحافظ كلها ببلاش</div>
     <div class="small">من غير أي رسوم في محل القدس على كل الأرقام اللي تحت</div>
   </div>
 
@@ -376,16 +401,44 @@ document.addEventListener("click", function(ev){
   if (!window.PointerEvent) doTapCopy(host);
 }, true);
 
+/* ===== نسخة تجريبية: رقم واحد لكل رقم، وزراير كل المحافظ اللي الرقم شغال عليها ===== */
+function providerShort(g){
+  var m = {vodafone:"فودافون", etisalat:"اتصالات", instapay:"انستاباي", access:"أكسس"};
+  return m[g.id] || g.name;
+}
+function btnStyle(g){
+  if (g.id === "vodafone") return "background:#c62828;color:#fff;border-color:#c62828";
+  return "background:" + g.color + ";color:#101a12;border-color:" + g.color;
+}
+var PEOPLE = (function(){
+  var map = {}, order = [];
+  GROUPS.forEach(function(g){
+    g.wallets.forEach(function(w){
+      var k = w.number;
+      if (!map[k]){ map[k] = {number:k, name:w.name, items:[]}; order.push(k); }
+      map[k].items.push({g:g, w:w});
+    });
+  });
+  return order.map(function(k){ return map[k]; });
+})();
+function plural(n){ if (n === 1) return "رقم"; if (n >= 3 && n <= 10) return "أرقام"; return "رقم"; }
+function inGroup(p, gid){ return p.items.some(function(it){ return it.g.id === gid; }); }
+function hit(p, q, qDigits){
+  if (!q) return true;
+  if (normalize(p.name).indexOf(q) !== -1) return true;
+  if (qDigits && p.number.indexOf(qDigits) !== -1) return true;
+  return false;
+}
+
 function buildChips(){
-  var total = 0;
-  GROUPS.forEach(function(g){ total += g.wallets.length; });
-  var defs = [{id:"all", label:"الكل", n:total}].concat(GROUPS.map(function(g){ return {id:g.id, label:g.name, n:g.wallets.length}; }));
+  var defs = [{id:"all", label:"الكل", n:PEOPLE.length}].concat(GROUPS.map(function(g){
+    return {id:g.id, label:g.name, n:PEOPLE.filter(function(p){ return inGroup(p, g.id); }).length};
+  }));
   chipsEl.innerHTML = "";
   defs.forEach(function(d){
     var b = document.createElement("button");
     b.type = "button"; b.className = "chip";
     b.setAttribute("aria-pressed", state.filter === d.id ? "true" : "false");
-    b.innerHTML = "";
     b.appendChild(document.createTextNode(d.label));
     var s = document.createElement("span"); s.className = "n"; s.textContent = d.n; b.appendChild(s);
     b.addEventListener("click", function(){ state.filter = d.id; render(); });
@@ -395,21 +448,20 @@ function buildChips(){
 
 function render(){
   buildChips();
-  var q = normalize(state.q);
-  var qDigits = q.replace(/[^0-9]/g, "");
+  var q = normalize(state.q), qDigits = q.replace(/[^0-9]/g, "");
   groupsEl.innerHTML = "";
   var shownTotal = 0;
 
   GROUPS.forEach(function(g){
     if (state.filter !== "all" && state.filter !== g.id) return;
-    var matches = g.wallets.filter(function(w){
-      if (!q) return true;
-      if (normalize(w.name).indexOf(q) !== -1) return true;
-      if (qDigits && w.number.indexOf(qDigits) !== -1) return true;
-      return false;
+    var groupTotal = PEOPLE.filter(function(p){ return inGroup(p, g.id); }).length;
+    var rows = PEOPLE.filter(function(p){
+      if (!inGroup(p, g.id)) return false;
+      if (state.filter === "all" && p.items[0].g.id !== g.id) return false;
+      return hit(p, q, qDigits);
     });
-    if (!matches.length) return;
-    shownTotal += matches.length;
+    if (!rows.length) return;
+    shownTotal += rows.length;
 
     var sec = document.createElement("section");
     sec.className = "group";
@@ -417,7 +469,7 @@ function render(){
     sec.setAttribute("aria-label", g.name);
 
     var head = document.createElement("div"); head.className = "group-head";
-    head.innerHTML = '<span class="group-title"><img src="' + g.logo + '" alt="' + g.logoAlt + '" width="38" height="38"><span class="group-name">' + g.name + '</span></span><span class="group-count">' + matches.length + (matches.length === 1 ? " رقم" : " أرقام") + '</span>';
+    head.innerHTML = '<span class="group-title"><img src="' + g.logo + '" alt="' + g.logoAlt + '" width="30" height="30"><span class="group-name">' + g.name + '</span></span><span class="group-count">' + groupTotal + ' ' + plural(groupTotal) + '</span>';
     sec.appendChild(head);
 
     if (g.note){
@@ -426,63 +478,53 @@ function render(){
     }
 
     var list = document.createElement("div"); list.className = "list";
-    matches.forEach(function(w){
-      var href = g.href(w.number, w);
-      var isCopyOnly = !href;
-      var hint = isCopyOnly ? (g.copyHint || g.hint) : g.hint;
-
+    rows.forEach(function(p){
       var row = document.createElement("div"); row.className = "row";
-      row.setAttribute("data-num", w.number);
+      row.setAttribute("data-num", p.number);
 
       var top = document.createElement("div"); top.className = "row-top";
-      var idBox;
-      if (isCopyOnly){
-        idBox = document.createElement("div");
-        idBox.setAttribute("data-copy", w.number);
-      } else {
-        /* زي الأصلية: منطقة الرقم نفسها هي لينك التحويل */
-        idBox = document.createElement("a");
-        idBox.className = "num-link";
-        idBox.href = href;
-        if (href.indexOf("http") === 0){ idBox.target = "_blank"; idBox.rel = "noopener noreferrer"; }
+      var idBox = document.createElement("div"); idBox.className = "row-id";
+      var owner = document.createElement("div"); owner.className = "owner"; owner.textContent = p.name;
+      var num = document.createElement("div"); num.className = "num"; num.dir = "ltr"; num.textContent = formatNum(p.number);
+      var tags = document.createElement("div"); tags.className = "row-tags";
+      if (p.items.length > 1){
+        var avail = document.createElement("span"); avail.className = "avail";
+        avail.textContent = "متاح على: " + p.items.map(function(it){ return providerShort(it.g); }).join(" + ");
+        tags.appendChild(avail);
       }
-      var owner = document.createElement("div"); owner.className = "owner"; owner.textContent = w.name;
-      var num = document.createElement("div"); num.className = "num"; num.dir = "ltr"; num.textContent = formatNum(w.number);
-      if (!isCopyOnly){
-        var arrow = document.createElement("span"); arrow.className = "open-arrow"; arrow.textContent = "↗"; arrow.setAttribute("aria-hidden", "true");
-        num.appendChild(arrow);
-      }
-      var hintEl = document.createElement("div"); hintEl.className = "action-hint"; hintEl.textContent = hint;
-      idBox.appendChild(owner); idBox.appendChild(num); idBox.appendChild(hintEl);
-      top.appendChild(idBox);
-      row.appendChild(top);
+      idBox.appendChild(owner); idBox.appendChild(num); idBox.appendChild(tags);
+      top.appendChild(idBox); row.appendChild(top);
 
       var actions = document.createElement("div"); actions.className = "row-actions";
+      var transfers = p.items.filter(function(it){ return !!it.g.href(it.w.number, it.w); });
 
-      var mainBtn;
-      if (isCopyOnly){
-        mainBtn = document.createElement("button");
-        mainBtn.type = "button"; mainBtn.className = "btn btn-transfer";
-        mainBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span> نسخ الرقم </span>';
-        mainBtn.addEventListener("click", function(){ copyNumber(w.number, mainBtn, row); });
+      transfers.forEach(function(it){
+        var href = it.g.href(it.w.number, it.w);
+        var a = document.createElement("a");
+        a.className = "btn btn-transfer";
+        a.href = href;
+        a.setAttribute("style", btnStyle(it.g));
+        if (href.indexOf("http") === 0){ a.target = "_blank"; a.rel = "noopener noreferrer"; }
+        var label = transfers.length > 1 ? ("تحويل " + providerShort(it.g)) : "تحويل";
+        a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg><span> ' + label + ' </span>';
+        actions.appendChild(a);
+      });
+
+      if (!transfers.length){
+        var only = document.createElement("button");
+        only.type = "button"; only.className = "btn btn-transfer";
+        only.setAttribute("style", btnStyle(p.items[0].g));
+        only.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span> نسخ الرقم </span>';
+        only.addEventListener("click", function(){ copyNumber(p.number, only, row); });
+        actions.appendChild(only);
       } else {
-        mainBtn = document.createElement("a");
-        mainBtn.className = "btn btn-transfer";
-        mainBtn.href = href;
-        if (href.indexOf("http") === 0){ mainBtn.target = "_blank"; mainBtn.rel = "noopener noreferrer"; }
-        mainBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg><span> تحويل </span>';
-        /* من غير أي معالج click زي الأصلية: النسخ بيحصل على pointerup،
-           والضغطة بتفتح الاتصال على طول */
-      }
-      actions.appendChild(mainBtn);
-
-      if (!isCopyOnly){
-        var copyBtn = document.createElement("button");
-        copyBtn.type = "button"; copyBtn.className = "btn btn-copy";
-        copyBtn.setAttribute("aria-label", "نسخ رقم " + w.name + " " + w.number);
-        copyBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span> نسخ </span>';
-        copyBtn.addEventListener("click", function(){ copyNumber(w.number, copyBtn, row); });
-        actions.appendChild(copyBtn);
+        var cbtn = document.createElement("button");
+        cbtn.type = "button";
+        cbtn.className = "btn btn-copy" + (transfers.length === 1 ? " slim" : "");
+        cbtn.setAttribute("aria-label", "نسخ رقم " + p.name + " " + p.number);
+        cbtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span> نسخ </span>';
+        cbtn.addEventListener("click", function(){ copyNumber(p.number, cbtn, row); });
+        actions.appendChild(cbtn);
       }
 
       row.appendChild(actions);
@@ -493,11 +535,11 @@ function render(){
     groupsEl.appendChild(sec);
   });
 
-  var totalAll = 0; GROUPS.forEach(function(g){ totalAll += g.wallets.length; });
+  var dupCount = PEOPLE.filter(function(p){ return p.items.length > 1; }).length;
   if (!q && state.filter === "all"){
-    resultLine.textContent = "كل الأرقام: " + totalAll + " رقم في 4 محافظ — اضغط على أي رقم وحوّل على طول.";
+    resultLine.textContent = "كل الأرقام: " + PEOPLE.length + " رقم في " + GROUPS.length + " محافظ" + (dupCount ? (" — منهم " + dupCount + " شغالين على محفظتين وظاهرين مرة واحدة.") : ".");
   } else {
-    resultLine.textContent = shownTotal ? ("ظهر " + shownTotal + (shownTotal === 1 ? " رقم" : " أرقام")) : "";
+    resultLine.textContent = shownTotal ? ("ظهر " + shownTotal + " " + plural(shownTotal)) : "";
   }
   emptyEl.classList.toggle("show", shownTotal === 0);
   clearBtn.classList.toggle("show", !!state.q);
@@ -513,7 +555,7 @@ document.getElementById("resetBtn").addEventListener("click", function(){
 render();
 </script>
 <style>
-.full-badge{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:999px;background:#b3261e;color:#fff;font-size:13px;font-weight:700}
+.full-badge{display:inline-block;font-size:11px;font-weight:800;color:#ffd9d4;background:rgba(179,38,30,.22);border:1px solid #b3261e;border-radius:999px;padding:2px 9px;line-height:1.7;white-space:nowrap}
 </style>
 <script>
 /* لما يفضل على ليمت المحفظة 10,000 أو أقل، نكتب جنبها: متحولش على الرقم ده.
@@ -529,8 +571,8 @@ render();
           badge = document.createElement("span");
           badge.className = "full-badge";
           badge.textContent = "متحولش على الرقم ده";
-          var top = row.querySelector(".row-top") || row;
-          top.appendChild(badge);
+          var tags = row.querySelector(".row-tags") || row;
+          tags.appendChild(badge);
         }
       } else if(badge){ badge.remove(); }
     });
