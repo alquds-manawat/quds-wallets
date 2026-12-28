@@ -187,6 +187,9 @@
   .toolbar .chip{flex:0 0 auto;min-height:32px;padding:4px 9px;font-size:12px;gap:5px;font-weight:800}
   .toolbar .chip .n{font-size:11px;padding:0 6px}
   .toolbar .result-line{display:none}
+  .toolbar .wallet-picker{flex:1 1 auto;min-width:0}
+  .toolbar .wallet-picker select{width:100%;height:38px;border-radius:11px;border:1.5px solid var(--gold);background:var(--card);color:var(--text);font-family:inherit;font-size:14px;font-weight:900;padding:0 12px;outline:none;cursor:pointer}
+  .toolbar .wallet-picker select:focus{box-shadow:0 0 0 3px rgba(217,168,62,.18)}
   .toolbar + .result-line{margin:8px 2px 0}
 </style>
 </head>
@@ -211,7 +214,9 @@
       <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="ابحث بالاسم أو برقم المحفظة…" aria-label="ابحث بالاسم أو برقم المحفظة">
       <button class="clear" id="clearBtn" type="button" aria-label="مسح البحث">✕</button>
     </div>
-    <div class="chips" id="chips" role="group" aria-label="تصفية حسب المحفظة"></div>
+    <div class="wallet-picker">
+      <select id="walletSelect" aria-label="اختار المحفظة"></select>
+    </div>
     <p class="result-line" id="resultLine" aria-live="polite"></p>
   </div>
 
@@ -225,7 +230,7 @@
 
   <section class="steps" aria-label="طريقة التحويل">
     <h2>إزاي تحوّل؟</h2>
-    <div class="step"><div class="no">1</div><div class="tx">اختار المحفظة والرقم اللي هتحوّل عليه <span>— واستخدم البحث لو مستعجل.</span></div></div>
+    <div class="step"><div class="no">1</div><div class="tx">اختار المحفظة من القائمة وبعدين الرقم اللي هتحوّل عليه <span>— واستخدم البحث لو مستعجل.</span></div></div>
     <div class="step"><div class="no">2</div><div class="tx">دوس «تحويل» واكتب المبلغ وبس <span>— الكود بيتركّب لوحده على تليفونك.</span></div></div>
     <div class="step"><div class="no">3</div><div class="tx">بعد التحويل، ابعت صورة الإيصال على واتساب المحل <span>من الزر اللي تحت.</span></div></div>
   </section>
@@ -318,7 +323,7 @@ var GROUPS = [
 
 var state = { q:"", filter:"all" };
 var groupsEl = document.getElementById("groups");
-var chipsEl = document.getElementById("chips");
+var walletSelectEl = document.getElementById("walletSelect");
 var qEl = document.getElementById("q");
 var clearBtn = document.getElementById("clearBtn");
 var resultLine = document.getElementById("resultLine");
@@ -463,24 +468,23 @@ function hit(p, q, qDigits){
   return false;
 }
 
-function buildChips(){
-  var defs = [{id:"all", label:"الكل", n:PEOPLE.length}].concat(GROUPS.map(function(g){
+function buildWalletSelect(){
+  if (walletSelectEl.options.length){ walletSelectEl.value = state.filter; return; }
+  var defs = [{id:"all", label:"اختار المحفظة — الكل", n:PEOPLE.length}].concat(GROUPS.map(function(g){
     return {id:g.id, label:g.name, n:PEOPLE.filter(function(p){ return inGroup(p, g.id); }).length};
   }));
-  chipsEl.innerHTML = "";
+  walletSelectEl.innerHTML = "";
   defs.forEach(function(d){
-    var b = document.createElement("button");
-    b.type = "button"; b.className = "chip";
-    b.setAttribute("aria-pressed", state.filter === d.id ? "true" : "false");
-    b.appendChild(document.createTextNode(d.label));
-    var s = document.createElement("span"); s.className = "n"; s.textContent = d.n; b.appendChild(s);
-    b.addEventListener("click", function(){ state.filter = d.id; render(); });
-    chipsEl.appendChild(b);
+    var o = document.createElement("option");
+    o.value = d.id;
+    o.textContent = d.label + " (" + d.n + ")";
+    walletSelectEl.appendChild(o);
   });
+  walletSelectEl.value = state.filter;
 }
-
+walletSelectEl.addEventListener("change", function(){ state.filter = walletSelectEl.value; render(); });
 function render(){
-  buildChips();
+  buildWalletSelect();
   var q = normalize(state.q), qDigits = q.replace(/[^0-9]/g, "");
   groupsEl.innerHTML = "";
   var shownTotal = 0;
